@@ -1,0 +1,7 @@
+kova-out/
+.cache/
+*.log
+examples/out_*.kon
+examples/compact_*.kon
+examples/cli_roundtrip.kon
+*.exe

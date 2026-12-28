@@ -1,0 +1,4 @@
+* text=auto
+*.kova text eol=lf
+*.kon text eol=lf
+*.toml text eol=lf

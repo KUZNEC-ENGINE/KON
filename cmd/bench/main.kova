@@ -1,0 +1,153 @@
+import std
+import std::fs
+import std::time
+import std::stdout
+import kon
+
+fn median(values: mut List<i64>) f64 {
+    for i in 1..<values.len() {
+        var j: usize = i
+        for j > 0 && values[j] < values[j - 1] {
+            values->swap(j, j - 1)
+            j -= 1
+        }
+    }
+    return f64(values[values.len() / 2]) / 1000000.0
+}
+
+fn read_text(path: String, io: std::Io) String!std::IoError {
+    var f = try fs::FileReader.open(path, io)
+    return try f->read_all(128 * 1024 * 1024, io)
+}
+
+fn write_text(path: String, payload: String, io: std::Io) !std::IoError {
+    var f = try fs::FileWriter.open(path, fs::IfExists.Truncate, io)
+    try f->write(payload, io)
+}
+
+fn verify_scene(d: kon::Document, count: usize) bool {
+    let entities: usize = d.find(0, "entities") ?? 0
+    if d.raw(d.node(0).token) != "Scene" || entities == 0 {
+        return false
+    }
+    var item: usize = entities + 1
+    for i in 0..<count {
+        if item >= d.node(entities).next {
+            return false
+        }
+        let name = "entity_${i:05}"
+        if d.raw(d.node(item).key) != name || d.raw(d.node(item).token) != "Entity" {
+            return false
+        }
+        let pos: usize = d.find(item, "position") ?? 0
+        let rot: usize = d.find(item, "rotation") ?? 0
+        let scale: usize = d.find(item, "scale") ?? 0
+        let mesh: usize = d.find(item, "mesh") ?? 0
+        let vis: usize = d.find(item, "visible") ?? 0
+        let layer: usize = d.find(item, "layer") ?? 0
+        if pos == 0 || rot == 0 || scale == 0 || mesh == 0 || vis == 0 || layer == 0 {
+            return false
+        }
+        if (
+            d.node(pos).next != (pos + 4)
+            || d.node(rot).next != (rot + 4)
+            || d.node(scale).next != (scale + 4)
+        ) {
+            return false
+        }
+        if (
+            d.node(pos + 1).number != (f64(i) * 0.25)
+            || d.node(pos + 2).number != 1.5
+            || d.node(pos + 3).number != (-f64(i) * 0.125)
+        ) {
+            return false
+        }
+        if (
+            d.node(rot + 1).number != 0.0
+            || d.node(rot + 2).number != 45.0
+            || d.node(rot + 3).number != 0.0
+        ) {
+            return false
+        }
+        if (
+            d.node(scale + 1).number != 1.0
+            || d.node(scale + 2).number != 1.0
+            || d.node(scale + 3).number != 1.0
+        ) {
+            return false
+        }
+        if d.string_at(mesh) != "res://models/tree.glb" || d.node(layer).integer != i64(i % 4) {
+            return false
+        }
+        if (d.node(vis).kind == kon::Kind.True) != (i % 2 == 0) {
+            return false
+        }
+        item = d.node(item).next
+    }
+    return item == d.node(entities).next
+}
+
+fn main(io: std::Io) u8!std::IoError {
+    for size in [usize(100), usize(1000), usize(10000)] {
+        let path = "examples/scene_${size}.kon"
+        let source: String = try read_text(path, io)
+        let parsed: kon::Document!kon::ParseError = kon::parse(source.clone())
+        if parsed.error != null {
+            try stdout::print("PARSE ERROR ${parsed.error}\n", io)
+            return 1
+        }
+        if !verify_scene(parsed, size) {
+            try stdout::print("SEMANTIC VALIDATION FAILED\n", io)
+            return 4
+        }
+        let canonical: String = parsed.serialize(false)
+        let pretty: String = parsed.serialize(true)
+        let target = "examples/out_${size}.kon"
+        let compact_target = "examples/compact_${size}.kon"
+        try write_text(compact_target, canonical, io)
+        var mem_load = List<i64>.new()
+        var mem_save = List<i64>.new()
+        var file_load = List<i64>.new()
+        var file_save = List<i64>.new()
+        for j in 0..<13 {
+            let start: std::Instant = time::monotonic(io)
+            let restored: kon::Document!kon::ParseError = kon::parse(source.clone())
+            let p: i64 = (time::monotonic(io) - start) / 1ns
+            if restored.error != null || restored.serialize(false) != canonical {
+                try stdout::print("ROUNDTRIP FAILED\n", io)
+                return 1
+            }
+            let t: std::Instant = time::monotonic(io)
+            let payload: String = parsed.serialize(true)
+            let w: i64 = (time::monotonic(io) - t) / 1ns
+            if payload != pretty {
+                return 2
+            }
+            let y: std::Instant = time::monotonic(io)
+            try write_text(target, parsed.serialize(true), io)
+            let fw: i64 = (time::monotonic(io) - y) / 1ns
+            let z: std::Instant = time::monotonic(io)
+            let contents: String = try read_text(target, io)
+            let after: kon::Document!kon::ParseError = kon::parse(own contents)
+            let fp: i64 = (time::monotonic(io) - z) / 1ns
+            if after.error != null || after.serialize(false) != canonical {
+                return 3
+            }
+            if j >= 2 {
+                mem_load->push(p)
+                mem_save->push(w)
+                file_load->push(fp)
+                file_save->push(fw)
+            }
+        }
+        let m_p: f64 = median(mut mem_load)
+        let m_s: f64 = median(mut mem_save)
+        let f_p: f64 = median(mut file_load)
+        let f_s: f64 = median(mut file_save)
+        try stdout::print(
+            "${size} KON ${pretty.len()} bytes pretty, ${canonical.len()} bytes compact, ${parsed.len()} nodes; save ${f_s:.4} ms load ${f_p:.4} ms; memory ${m_s:.4} write, ${m_p:.4} parse\n",
+            io,
+        )
+    }
+    return 0
+}
