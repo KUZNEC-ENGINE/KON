@@ -1,8 +1,6 @@
 # KON — Kova Object Notation v0.1.0
 
-[KUZNEC ENGINE](https://github.com/KUZNEC-ENGINE) · [Kova language](https://github.com/kovalang-org/kova) · [Kova for Zed](https://github.com/KUZNEC-ENGINE/kova-zed) · [SDL3 experiment](https://github.com/KUZNEC-ENGINE/sdl-experiment)
-
-Portable, dependency-free library written in Kova 0.3.1. The native CLI checks, formats and compacts .kon documents. No evaluation, I/O or resource loading occurs during parsing.
+Portable, dependency-free library written in [Kova](https://github.com/kovalang-org/kova) 0.3.1 for the [KUZNEC ENGINE](https://github.com/KUZNEC-ENGINE) project. The native CLI checks, formats and compacts .kon documents. No evaluation, I/O or resource loading occurs during parsing. [Kova for Zed](https://github.com/KUZNEC-ENGINE/kova-zed) provides KON syntax highlighting and language-server integration.
 
 ## Example
 
