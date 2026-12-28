@@ -1,5 +1,7 @@
 # KON — Kova Object Notation v0.1.0
 
+[KUZNEC ENGINE](https://github.com/KUZNEC-ENGINE) · [Kova language](https://github.com/kovalang-org/kova) · [Kova for Zed](https://github.com/KUZNEC-ENGINE/kova-zed) · [SDL3 experiment](https://github.com/KUZNEC-ENGINE/sdl-experiment)
+
 Portable, dependency-free library written in Kova 0.3.1. The native CLI checks, formats and compacts .kon documents. No evaluation, I/O or resource loading occurs during parsing.
 
 ## Example
@@ -68,11 +70,13 @@ kon::preview(source,"entities") returns a reversible snapshot of complete object
 Ryzen 5 7600, Windows, Kova 0.3.1 release, TOML++ 3.4.0 C++17 GCC 15.2 -O3, Godot 4.8. Same dataset from SceneFormatBench: 100/1,000/10,000 entities with 3 position, 3 rotation, 3 scale numbers, mesh string, visible bool, layer int, stable key. 2 warm-ups + median of 11; all values independently validated and round-trip checked. Run kova-out/release/bench.exe from package root. The repository includes the input fixtures (examples/scene_N.kon); the benchmark generates the pretty and compact output files. 
 
 10,000 entities:
+
 | Format | bytes (readable) | write in RAM ms | parse in RAM ms | file save ms | file load ms |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | KON | 2569212 | 3.4520 | 7.3979 | 4.4240 | 13.0486 |
 | TOML | 1739178 | 72.1006 | 237.208 | 77.3286 | 241.515 |
 | TRES | 1749346 | 62.4180 | 55.3560 | 73.0650 | 170.4120 |
+
 KON compact: 1459197 bytes. KON parser produces a typed arena with borrowed string spans; TOML++ and Godot materialize their native dynamic structures; TRES file load includes resource loader. KON memory parse includes source clone. These measurements compare these implementations and workloads, not intrinsic format limits. No cold-storage or runtime GPU/asset loading measurement.
 
 ## License
